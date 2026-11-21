@@ -8,8 +8,21 @@
 </head>
 <body>
     <div class="container">
-        <h1>Dinner Planner</h1>
-        <!-- Content will be added in next steps -->
+        <h1 id="title">Dinner Planner</h1>
+        
+        <div class="input-section">
+            <label for="ingredients" id="ingredientLabel">Enter your ingredients:</label>
+            <input type="text" id="ingredients" placeholder="e.g. chicken, rice, tomatoes">
+            <button id="suggestBtn">Suggest Meals</button>
+            <button id="generateBtn" style="display:none;">Generate More (AI)</button>
+        </div>
+        
+        <div id="suggestions"></div>
+        
+        <div class="language-selector">
+            <button id="langPl">🇵🇱 Polski</button>
+            <button id="langEn">🇬🇧 English</button>
+        </div>
     </div>
     <script src="recipes.js"></script>
     <script src="app.js"></script>
