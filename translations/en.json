@@ -1,0 +1,11 @@
+{
+  "title": "Dinner Planner",
+  "ingredientInput": "Enter your ingredients (comma separated):",
+  "suggestButton": "Suggest Meals",
+  "generateMore": "Generate More (AI)",
+  "saveButton": "Save",
+  "prepTime": "Time",
+  "missing": "Missing",
+  "instructions": "Instructions",
+  "min": "min"
+}

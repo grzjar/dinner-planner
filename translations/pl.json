@@ -1,0 +1,11 @@
+{
+  "title": "Dinner Planner",
+  "ingredientInput": "Wprowadź swoje składniki (oddzielone przecinkami):",
+  "suggestButton": "Zaproponuj posiłki",
+  "generateMore": "Wygeneruj więcej (AI)",
+  "saveButton": "Zapisz",
+  "prepTime": "Czas",
+  "missing": "Brakuje",
+  "instructions": "Instrukcje",
+  "min": "min"
+}
