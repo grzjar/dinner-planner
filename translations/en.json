@@ -7,5 +7,11 @@
   "prepTime": "Time",
   "missing": "Missing",
   "instructions": "Instructions",
-  "min": "min"
+  "min": "min",
+  "savedRecipes": "Saved Recipes",
+  "shoppingList": "Shopping List",
+  "copy": "Copy",
+  "copied": "Copied!",
+  "remove": "Remove",
+  "servings": "servings"
 }

@@ -61,11 +61,48 @@ button:disabled { background: #cccccc; cursor: not-allowed; }
 .missing { color: #e74c3c; font-weight: bold; }
 
 /* Save button */
-.save-btn { 
-    background: #3498db; 
+.save-btn {
+    background: #3498db;
     margin-top: 10px;
 }
 .save-btn:hover { background: #2980b9; }
+.save-btn.saved {
+    background: #95a5a6;
+}
+.save-btn.saved:hover { background: #7f8c8d; }
+
+/* Shopping list */
+#shoppingList {
+    background: #fff8e1;
+    border: 1px solid #ffe082;
+    border-radius: 4px;
+    padding: 15px;
+    margin: 20px 0;
+}
+#shoppingList h2 {
+    color: #333;
+    margin-bottom: 10px;
+    font-size: 1.2em;
+}
+#shoppingList ul {
+    list-style-position: inside;
+    margin-bottom: 10px;
+}
+#shoppingList li { color: #555; margin: 3px 0; }
+.copy-btn {
+    background: #3498db;
+}
+.copy-btn:hover { background: #2980b9; }
+
+/* Saved recipes */
+#savedRecipes {
+    margin: 20px 0;
+}
+#savedRecipes h2 {
+    color: #333;
+    margin-bottom: 10px;
+    font-size: 1.2em;
+}
 
 /* Loading state */
 .loading { text-align: center; padding: 20px; color: #666; }
