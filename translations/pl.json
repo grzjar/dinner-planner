@@ -13,5 +13,10 @@
   "copy": "Kopiuj",
   "copied": "Skopiowano!",
   "remove": "Usuń",
-  "servings": "porcje"
+  "servings": "porcje",
+  "optional": "Opcjonalne",
+  "enterIngredients": "Najpierw wprowadź co najmniej jeden składnik.",
+  "generating": "Generowanie przepisów...",
+  "genError": "Generowanie AI nie powiodło się. Sprawdź klucz API i spróbuj ponownie.",
+  "apiKeyPrompt": "Wprowadź swój klucz API Mistral:"
 }

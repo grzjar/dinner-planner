@@ -13,5 +13,10 @@
   "copy": "Copy",
   "copied": "Copied!",
   "remove": "Remove",
-  "servings": "servings"
+  "servings": "servings",
+  "optional": "Optional",
+  "enterIngredients": "Enter at least one ingredient first.",
+  "generating": "Generating recipes...",
+  "genError": "AI generation failed. Check your API key and try again.",
+  "apiKeyPrompt": "Enter your Mistral API key:"
 }

@@ -42,7 +42,12 @@ async function loadTranslations(lang) {
             copy: "Copy",
             copied: "Copied!",
             remove: "Remove",
-            servings: "servings"
+            servings: "servings",
+            optional: "Optional",
+            enterIngredients: "Enter at least one ingredient first.",
+            generating: "Generating recipes...",
+            genError: "AI generation failed. Check your API key and try again.",
+            apiKeyPrompt: "Enter your Mistral API key:"
         };
         updateUI();
     }
@@ -86,34 +91,34 @@ function parseIngredients(input) {
 // RECIPE MATCHING ALGORITHM
 // ============================================
 
-// Check if user has all required ingredients for a recipe (bilingual support)
-function canMakeRecipe(userIngredients, recipe) {
-    const requiredIngredients = recipe.ingredients
-        .filter(ing => ing.required);
-    
-    return requiredIngredients.every(requiredIng => {
-        const plName = requiredIng.name.pl.toLowerCase();
-        const enName = requiredIng.name.en.toLowerCase();
-        return userIngredients.some(userIng =>
-            userIng.includes(plName) || plName.includes(userIng) ||
-            userIng.includes(enName) || enName.includes(userIng)
-        );
-    });
+// Check if a single user ingredient matches a recipe ingredient name (bilingual, substring in both directions)
+function matchesName(userIng, name) {
+    return userIng === name || (userIng.length >= 3 && name.includes(userIng)) || (name.length >= 3 && userIng.includes(name));
 }
 
-// Calculate missing ingredients for a recipe (bilingual support)
+// Check if user has a given recipe ingredient
+function hasIngredient(userIngredients, ingredient) {
+    const plName = ingredient.name.pl.toLowerCase();
+    const enName = ingredient.name.en.toLowerCase();
+    return userIngredients.some(userIng =>
+        matchesName(userIng, plName) || matchesName(userIng, enName)
+    );
+}
+
+// Check if user has all required ingredients for a recipe
+function canMakeRecipe(userIngredients, recipe) {
+    const requiredIngredients = recipe.ingredients.filter(ing => ing.required);
+    return requiredIngredients.every(ing => hasIngredient(userIngredients, ing));
+}
+
+// Calculate ALL missing ingredients for a recipe, required and optional, in current language
 function getMissingIngredients(userIngredients, recipe) {
     return recipe.ingredients
-        .filter(ing => ing.required)
-        .filter(ing => {
-            const plName = ing.name.pl.toLowerCase();
-            const enName = ing.name.en.toLowerCase();
-            return !userIngredients.some(userIng =>
-                userIng.includes(plName) || plName.includes(userIng) ||
-                userIng.includes(enName) || enName.includes(userIng)
-            );
-        })
-        .map(ing => currentLanguage === 'pl' ? ing.name.pl : ing.name.en);
+        .filter(ing => !hasIngredient(userIngredients, ing))
+        .map(ing => ({
+            name: currentLanguage === 'pl' ? ing.name.pl : ing.name.en,
+            required: ing.required
+        }));
 }
 
 // Find matching recipes based on user ingredients
@@ -126,7 +131,12 @@ function findMatchingRecipes(userIngredients) {
             missing: getMissingIngredients(userIngredients, recipe)
         }))
         .sort((a, b) => {
-            // Sort by: fewest missing, then shortest time, then name
+            // Sort by: fewest missing required, then fewest missing optional, then shortest time, then name
+            const aReq = a.missing.filter(ing => ing.required).length;
+            const bReq = b.missing.filter(ing => ing.required).length;
+            if (aReq !== bReq) {
+                return aReq - bReq;
+            }
             if (a.missing.length !== b.missing.length) {
                 return a.missing.length - b.missing.length;
             }
@@ -169,9 +179,15 @@ function displaySuggestions(suggestions) {
         const suggestionDiv = document.createElement('div');
         suggestionDiv.className = 'suggestion';
 
-        const missingText = recipe.missing.length === 0
-            ? (translations.missing ? translations.missing + ': None' : 'None')
-            : (translations.missing ? translations.missing + ': ' + recipe.missing.join(', ') : recipe.missing.join(', '));
+        const missingRequired = recipe.missing.filter(ing => ing.required).map(ing => ing.name);
+        const missingOptional = recipe.missing.filter(ing => !ing.required).map(ing => ing.name);
+
+        const missingRequiredText = missingRequired.length === 0
+            ? (translations.missing || 'Missing') + ': None'
+            : (translations.missing || 'Missing') + ': ' + missingRequired.join(', ');
+        const missingOptionalText = missingOptional.length > 0
+            ? `<br><strong>${translations.optional || 'Optional'}:</strong> ${missingOptional.join(', ')}`
+            : '';
 
         const savedLabel = isRecipeSaved(recipe.id)
             ? (translations.remove || 'Remove')
@@ -180,7 +196,7 @@ function displaySuggestions(suggestions) {
         suggestionDiv.innerHTML = `
             <h3>${index + 1}. ${recipe.name[currentLanguage]}</h3>
             <p><strong>${translations.prepTime || 'Time'}:</strong> ${recipe.prepTime} ${translations.min || 'min'} · ${recipe.servings} ${translations.servings || 'servings'}</p>
-            <p><strong>${translations.missing || 'Missing'}:</strong> <span class="missing">${missingText}</span></p>
+            <p><strong><span class="missing">${missingRequiredText}</span></strong>${missingOptionalText}</p>
             <p><strong>${translations.instructions || 'Instructions'}:</strong> ${recipe.instructions[currentLanguage]}</p>
             <button class="save-btn ${isRecipeSaved(recipe.id) ? 'saved' : ''}" data-id="${recipe.id}">${savedLabel}</button>
         `;
@@ -195,10 +211,16 @@ function displaySuggestions(suggestions) {
 // SAVED RECIPES (localStorage)
 // ============================================
 
-// Get saved recipe ids from localStorage
-function getSavedRecipeIds() {
+// Get saved recipes (full objects) from localStorage
+function getSavedRecipes() {
     try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        // Older format stored plain ids; convert them to full recipes
+        return saved.map(item =>
+            typeof item === 'string'
+                ? recipes.find(recipe => recipe.id === item)
+                : item
+        ).filter(recipe => recipe);
     } catch (error) {
         return [];
     }
@@ -206,19 +228,24 @@ function getSavedRecipeIds() {
 
 // Check if a recipe is saved
 function isRecipeSaved(id) {
-    return getSavedRecipeIds().includes(id);
+    return getSavedRecipes().some(recipe => recipe.id === id);
 }
 
 // Toggle a recipe in saved list
 function toggleSavedRecipe(id) {
-    const ids = getSavedRecipeIds();
-    const index = ids.indexOf(id);
+    const saved = getSavedRecipes();
+    const index = saved.findIndex(recipe => recipe.id === id);
     if (index === -1) {
-        ids.push(id);
+        const recipe = recipes.find(r => r.id === id) || currentSuggestions.find(r => r.id === id);
+        if (recipe) {
+            // Strip computed missing array before persisting
+            const { missing, ...cleanRecipe } = recipe;
+            saved.push(cleanRecipe);
+        }
     } else {
-        ids.splice(index, 1);
+        saved.splice(index, 1);
     }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
     displaySuggestions(currentSuggestions);
     displaySavedRecipes();
 }
@@ -228,16 +255,12 @@ function displaySavedRecipes() {
     const container = document.getElementById('savedRecipes');
     if (!container) return;
 
-    const savedIds = getSavedRecipeIds();
-    if (savedIds.length === 0) {
+    const savedRecipes = getSavedRecipes();
+    if (savedRecipes.length === 0) {
         container.innerHTML = '';
         container.style.display = 'none';
         return;
     }
-
-    const savedRecipes = savedIds
-        .map(id => recipes.find(recipe => recipe.id === id))
-        .filter(recipe => recipe);
 
     container.style.display = 'block';
     container.innerHTML = `<h2>${translations.savedRecipes || 'Saved Recipes'}</h2>`;
@@ -258,13 +281,19 @@ function displaySavedRecipes() {
 // SHOPPING LIST
 // ============================================
 
-// Build deduplicated missing ingredients from suggestions
+// Build deduplicated missing ingredients from suggestions (required first)
 function buildShoppingList(suggestions) {
-    const items = new Set();
+    const items = [];
     suggestions.forEach(recipe => {
-        recipe.missing.forEach(ingredient => items.add(ingredient));
+        recipe.missing
+            .sort((a, b) => (b.required ? 1 : 0) - (a.required ? 1 : 0))
+            .forEach(ing => {
+                if (!items.includes(ing.name)) {
+                    items.push(ing.name);
+                }
+            });
     });
-    return [...items];
+    return items;
 }
 
 // Display shopping list section with copy button
@@ -303,6 +332,96 @@ function copyShoppingList(items) {
 }
 
 // ============================================
+// AI GENERATION (Mistral API)
+// ============================================
+
+const API_KEY_STORAGE = 'dinnerPlanner.mistralApiKey';
+
+function getApiKey() {
+    return localStorage.getItem(API_KEY_STORAGE) || '';
+}
+
+// Ask Mistral to generate recipes matching the user's ingredients
+async function generateRecipes() {
+    const container = document.getElementById('suggestions');
+    const generateBtn = document.getElementById('generateBtn');
+    const input = document.getElementById('ingredients').value;
+    const userIngredients = parseIngredients(input);
+
+    if (userIngredients.length === 0) {
+        currentSuggestions = [];
+        if (container) container.innerHTML = `<p>${translations.enterIngredients || 'Enter at least one ingredient first.'}</p>`;
+        return;
+    }
+
+    let apiKey = getApiKey();
+    if (!apiKey) {
+        apiKey = prompt(translations.apiKeyPrompt || 'Enter your Mistral API key:');
+        if (!apiKey) return;
+        localStorage.setItem(API_KEY_STORAGE, apiKey.trim());
+        apiKey = apiKey.trim();
+    }
+
+    if (container) container.innerHTML = `<div class="loading">${translations.generating || 'Generating recipes...'}</div>`;
+    if (generateBtn) generateBtn.disabled = true;
+
+    try {
+        const generated = await callMistral(apiKey, userIngredients);
+        const enriched = generated.map(recipe => ({
+            ...recipe,
+            missing: getMissingIngredients(userIngredients, recipe)
+        }));
+        displaySuggestions(enriched);
+    } catch (error) {
+        console.error('AI generation failed:', error);
+        if (container) {
+            container.innerHTML = `<p class="missing">${translations.genError || 'AI generation failed. Check your API key and try again.'}</p>`;
+        }
+    } finally {
+        if (generateBtn) generateBtn.disabled = false;
+    }
+}
+
+// Call the Mistral chat completions API and parse returned recipes
+async function callMistral(apiKey, userIngredients) {
+    const prompt = `You are a cooking assistant for a dinner planner app. The user has these ingredients: ${userIngredients.join(', ')}.
+
+Suggest 3 dinner recipes the user can cook, prioritizing recipes that use what they have. For each recipe:
+- "name" must have both "pl" (Polish) and "en" (English) translations
+- "ingredients" is a list where each item has "name" (with "pl" and "en"), "amount" (number), "unit" (string), "required" (true for essential, false for optional)
+- every ingredient the user has should NOT be listed as missing, so only include ingredients actually needed for the recipe
+- "prepTime" in minutes (max 60), "servings" (number), "instructions" with "pl" and "en" (2-3 sentences each)
+- each recipe needs a unique "id" in kebab-case
+
+Return ONLY a valid JSON array, no markdown, no code fences, no explanations.`;
+
+    const response = await fetch('https://api.mistral.ai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+            model: 'mistral-small-latest',
+            messages: [{ role: 'user', content: prompt }],
+            temperature: 0.7
+        })
+    });
+
+    if (!response.ok) {
+        throw new Error(`Mistral API error: ${response.status}`);
+    }
+
+    const data = await response.json();
+    const content = data.choices[0].message.content.trim().replace(/^```(json)?\s*|\s*```$/g, '');
+    const parsed = JSON.parse(content);
+    if (!Array.isArray(parsed)) {
+        throw new Error('AI response is not a recipe array');
+    }
+    return parsed;
+}
+
+// ============================================
 // EVENT LISTENERS
 // ============================================
 
@@ -312,12 +431,24 @@ function initEventListeners() {
     const generateBtn = document.getElementById('generateBtn');
     const langPlBtn = document.getElementById('langPl');
     const langEnBtn = document.getElementById('langEn');
-    
+
+    if (generateBtn) {
+        generateBtn.addEventListener('click', generateRecipes);
+    }
+
     if (suggestBtn) {
         suggestBtn.addEventListener('click', () => {
-            showLoading();
+            const container = document.getElementById('suggestions');
             const input = document.getElementById('ingredients').value;
             const userIngredients = parseIngredients(input);
+
+            if (userIngredients.length === 0) {
+                currentSuggestions = [];
+                if (container) container.innerHTML = `<p>${translations.enterIngredients || 'Enter at least one ingredient first.'}</p>`;
+                return;
+            }
+
+            showLoading();
             const suggestions = findMatchingRecipes(userIngredients);
             displaySuggestions(suggestions);
         });
