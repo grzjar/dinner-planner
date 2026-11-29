@@ -1,108 +1,316 @@
-* { margin: 0; padding: 0; box-sizing: border-box; }
-body { font-family: Arial, sans-serif; padding: 20px; background: #f5f5f5; }
-.container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; }
-h1 { color: #333; text-align: center; }
+/* ============================================
+   Dinner Planner - styles
+   ============================================ */
 
-/* Input section */
-.input-section { margin: 20px 0; }
-.input-section label { display: block; margin-bottom: 8px; font-weight: bold; color: #333; }
-.input-section input[type="text"] { 
-    width: 100%; 
-    padding: 12px; 
-    margin-bottom: 10px; 
-    border: 1px solid #ddd; 
-    border-radius: 4px; 
-    font-size: 16px;
+:root {
+    --primary: #3e9b4f;
+    --primary-dark: #337a40;
+    --primary-light: #e7f4ea;
+    --accent: #3d8bd6;
+    --accent-dark: #2f6fae;
+    --text: #2b2b2b;
+    --text-soft: #5a6570;
+    --bg: #f2f4ef;
+    --card: #ffffff;
+    --card-soft: #f7faf5;
+    --border: #dde4dc;
+    --danger: #d64545;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(30, 45, 30, 0.08), 0 6px 18px rgba(30, 45, 30, 0.06);
+    --shadow-hover: 0 2px 6px rgba(30, 45, 30, 0.10), 0 10px 26px rgba(30, 45, 30, 0.10);
 }
 
-/* Buttons */
-button { 
-    padding: 10px 20px; 
-    background: #4CAF50; 
-    color: white; 
-    border: none; 
-    border-radius: 4px; 
-    cursor: pointer; 
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    padding: 32px 20px;
+    background: linear-gradient(180deg, #f6f8f2 0%, var(--bg) 100%);
+    color: var(--text);
+    line-height: 1.5;
+    min-height: 100vh;
+}
+
+.container {
+    max-width: 820px;
+    margin: 0 auto;
+    background: var(--card);
+    padding: 32px;
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+}
+
+.title-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin-bottom: 8px;
+}
+
+.title-icon {
+    font-size: 44px;
+    line-height: 1;
+    filter: drop-shadow(0 2px 4px rgba(30, 45, 30, 0.18));
+}
+
+h1 {
+    text-align: center;
+    color: var(--primary-dark);
+    font-size: 2em;
+    letter-spacing: -0.02em;
+}
+
+/* ============================================
+   Input section
+   ============================================ */
+
+.input-section { margin: 24px 0; }
+
+.input-section label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.input-section input[type="text"] {
+    width: 100%;
+    padding: 13px 16px;
+    margin-bottom: 14px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
     font-size: 16px;
+    background: var(--card-soft);
+    color: var(--text);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.input-section input[type="text"]:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(62, 155, 79, 0.15);
+    background: var(--card);
+}
+
+/* ============================================
+   Buttons
+   ============================================ */
+
+button {
+    padding: 11px 22px;
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 600;
     margin-right: 10px;
     margin-bottom: 10px;
+    transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+    box-shadow: 0 1px 2px rgba(30, 45, 30, 0.15);
 }
-button:hover { background: #45a049; }
-button:disabled { background: #cccccc; cursor: not-allowed; }
 
-/* Language selector */
-.language-selector { 
-    margin-top: 20px; 
+button:hover:not(:disabled) {
+    background: var(--primary-dark);
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(30, 45, 30, 0.18);
+}
+
+button:active:not(:disabled) { transform: translateY(0); }
+
+button:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(62, 155, 79, 0.35);
+}
+
+button:disabled {
+    background: #c9cfc9;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+/* ============================================
+   AI provider select - styled to match buttons
+   ============================================ */
+
+#aiProvider {
+    padding: 11px 40px 11px 16px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    background-color: var(--card-soft);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 L6 6.5 L11 1.5' fill='none' stroke='%235a6570' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+#aiProvider:hover {
+    border-color: var(--primary);
+    background-color: var(--primary-light);
+}
+
+#aiProvider:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(62, 155, 79, 0.15);
+}
+
+/* ============================================
+   Language selector
+   ============================================ */
+
+.language-selector {
+    margin-top: 28px;
     text-align: center;
-    padding: 10px 0;
-    border-top: 1px solid #eee;
+    padding: 16px 0 4px;
+    border-top: 1px solid var(--border);
 }
-.language-selector button { 
-    background: #f0f0f0; 
-    color: #333;
-    padding: 8px 16px;
+
+.language-selector button {
+    background: var(--card-soft);
+    color: var(--text-soft);
+    border: 1.5px solid var(--border);
+    padding: 8px 18px;
     margin: 0 5px;
+    font-weight: 500;
+    box-shadow: none;
 }
-.language-selector button:hover { background: #e0e0e0; }
 
-/* Suggestions */
-#suggestions { margin: 20px 0; }
-.suggestion { 
-    background: #f9f9f9; 
-    padding: 15px; 
-    margin: 10px 0; 
-    border-radius: 4px; 
-    border-left: 4px solid #4CAF50;
+.language-selector button:hover {
+    background: var(--primary-light);
+    border-color: var(--primary);
+    color: var(--primary-dark);
+    transform: none;
+    box-shadow: none;
 }
-.suggestion h3 { color: #333; margin-bottom: 10px; }
-.suggestion p { margin: 5px 0; color: #555; }
 
-/* Missing ingredients */
-.missing { color: #e74c3c; font-weight: bold; }
+/* ============================================
+   Suggestions
+   ============================================ */
 
-/* Save button */
+#suggestions { margin: 24px 0; }
+
+.suggestion {
+    background: var(--card-soft);
+    padding: 18px 20px;
+    margin: 12px 0;
+    border-radius: var(--radius);
+    border-left: 4px solid var(--primary);
+    box-shadow: var(--shadow);
+    transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.suggestion:hover {
+    box-shadow: var(--shadow-hover);
+    transform: translateY(-1px);
+}
+
+.suggestion h3 {
+    color: var(--primary-dark);
+    margin-bottom: 10px;
+    font-size: 1.15em;
+}
+
+.suggestion p { margin: 6px 0; color: var(--text-soft); }
+
+.suggestion strong { color: var(--text); }
+
+/* ============================================
+   Missing ingredients
+   ============================================ */
+
+.missing { color: var(--danger); font-weight: bold; }
+
+/* ============================================
+   Save button
+   ============================================ */
+
 .save-btn {
-    background: #3498db;
-    margin-top: 10px;
+    background: var(--accent);
+    margin-top: 12px;
 }
-.save-btn:hover { background: #2980b9; }
-.save-btn.saved {
-    background: #95a5a6;
-}
-.save-btn.saved:hover { background: #7f8c8d; }
 
-/* Shopping list */
-#shoppingList {
-    background: #fff8e1;
-    border: 1px solid #ffe082;
-    border-radius: 4px;
-    padding: 15px;
-    margin: 20px 0;
+.save-btn:hover { background: var(--accent-dark); }
+
+.save-btn.saved {
+    background: #9aa7a4;
 }
+
+.save-btn.saved:hover { background: #85928f; }
+
+/* ============================================
+   Shopping list
+   ============================================ */
+
+#shoppingList {
+    background: #fdf6e3;
+    border: 1px solid #f0e2b6;
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin: 24px 0;
+    box-shadow: var(--shadow);
+}
+
 #shoppingList h2 {
-    color: #333;
+    color: var(--text);
     margin-bottom: 10px;
     font-size: 1.2em;
 }
+
 #shoppingList ul {
     list-style-position: inside;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
 }
-#shoppingList li { color: #555; margin: 3px 0; }
-.copy-btn {
-    background: #3498db;
-}
-.copy-btn:hover { background: #2980b9; }
 
-/* Saved recipes */
-#savedRecipes {
-    margin: 20px 0;
+#shoppingList li { color: var(--text-soft); margin: 4px 0; }
+
+.copy-btn {
+    background: var(--accent);
 }
+
+.copy-btn:hover { background: var(--accent-dark); }
+
+/* ============================================
+   Saved recipes
+   ============================================ */
+
+#savedRecipes { margin: 24px 0; }
+
 #savedRecipes h2 {
-    color: #333;
+    color: var(--text);
     margin-bottom: 10px;
     font-size: 1.2em;
 }
 
-/* Loading state */
-.loading { text-align: center; padding: 20px; color: #666; }
+/* ============================================
+   Loading state
+   ============================================ */
+
+.loading {
+    text-align: center;
+    padding: 24px;
+    color: var(--text-soft);
+    font-weight: 500;
+}
+
+.loading::before {
+    content: "";
+    display: block;
+    width: 28px;
+    height: 28px;
+    margin: 0 auto 12px;
+    border: 3px solid var(--border);
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }

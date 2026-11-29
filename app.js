@@ -1,5 +1,6 @@
 // Dinner Planner - Main JavaScript
-// Phase 2: Core Functionality
+// Local recipe matching, saved recipes, shopping list and AI generation
+// (all AI calls go through the server proxy; no API keys live in the browser).
 
 // Global variables
 let currentLanguage = 'en';
@@ -7,6 +8,7 @@ let translations = {};
 let currentSuggestions = [];
 
 const STORAGE_KEY = 'dinnerPlanner.savedRecipes';
+const LANGUAGE_KEY = 'dinnerPlanner.language';
 
 // ============================================
 // TRANSLATIONS
@@ -21,8 +23,8 @@ async function loadTranslations(lang) {
         }
         translations = await response.json();
         currentLanguage = lang;
+        localStorage.setItem(LANGUAGE_KEY, lang);
         updateUI();
-        console.log(`Translations loaded: ${lang}`);
     } catch (error) {
         console.error("Error loading translations:", error);
         // Fallback to English
@@ -46,8 +48,11 @@ async function loadTranslations(lang) {
             optional: "Optional",
             enterIngredients: "Enter at least one ingredient first.",
             generating: "Generating recipes...",
-            genError: "AI generation failed. Check your API key and try again.",
-            apiKeyPrompt: "Enter your Mistral API key:"
+            genError: "AI generation failed. Please try again later.",
+            aiProvider: "AI provider",
+            loading: "Loading...",
+            noResults: "No matching recipes found. Try different ingredients or generate with AI.",
+            none: "None"
         };
         updateUI();
     }
@@ -156,7 +161,7 @@ function findMatchingRecipes(userIngredients) {
 function showLoading() {
     const container = document.getElementById('suggestions');
     if (container) {
-        container.innerHTML = '<div class="loading">Loading...</div>';
+        container.innerHTML = `<div class="loading">${translations.loading || 'Loading...'}</div>`;
     }
 }
 
@@ -169,7 +174,7 @@ function displaySuggestions(suggestions) {
     currentSuggestions = suggestions;
 
     if (suggestions.length === 0) {
-        container.innerHTML = '<p>No matching recipes found. Try different ingredients or generate with AI.</p>';
+        container.innerHTML = `<p>${translations.noResults || 'No matching recipes found. Try different ingredients or generate with AI.'}</p>`;
         if (generateBtn) generateBtn.style.display = 'inline-block';
         return;
     }
@@ -183,7 +188,7 @@ function displaySuggestions(suggestions) {
         const missingOptional = recipe.missing.filter(ing => !ing.required).map(ing => ing.name);
 
         const missingRequiredText = missingRequired.length === 0
-            ? (translations.missing || 'Missing') + ': None'
+            ? (translations.missing || 'Missing') + ': ' + (translations.none || 'None')
             : (translations.missing || 'Missing') + ': ' + missingRequired.join(', ');
         const missingOptionalText = missingOptional.length > 0
             ? `<br><strong>${translations.optional || 'Optional'}:</strong> ${missingOptional.join(', ')}`
@@ -332,16 +337,41 @@ function copyShoppingList(items) {
 }
 
 // ============================================
-// AI GENERATION (Mistral API)
+// AI GENERATION (via server proxy)
 // ============================================
 
-const API_KEY_STORAGE = 'dinnerPlanner.mistralApiKey';
+// Load which AI providers the server offers and fill the dropdown
+async function loadProviders() {
+    const select = document.getElementById('aiProvider');
+    const generateBtn = document.getElementById('generateBtn');
+    if (!select) return;
 
-function getApiKey() {
-    return localStorage.getItem(API_KEY_STORAGE) || '';
+    try {
+        const response = await fetch('/api/providers');
+        if (!response.ok) throw new Error(`Failed to load providers: ${response.status}`);
+        const data = await response.json();
+
+        if (!Array.isArray(data.providers) || data.providers.length === 0) {
+            // No provider configured server-side: hide the AI features entirely
+            if (generateBtn) generateBtn.style.display = 'none';
+            return;
+        }
+
+        data.providers.forEach(provider => {
+            const option = document.createElement('option');
+            option.value = provider.id;
+            option.textContent = provider.label;
+            select.appendChild(option);
+        });
+        select.title = translations.aiProvider || 'AI provider';
+        select.style.display = 'inline-block';
+    } catch (error) {
+        console.error('Could not load AI providers:', error);
+        if (generateBtn) generateBtn.style.display = 'none';
+    }
 }
 
-// Ask Mistral to generate recipes matching the user's ingredients
+// Ask the server proxy to generate recipes matching the user's ingredients
 async function generateRecipes() {
     const container = document.getElementById('suggestions');
     const generateBtn = document.getElementById('generateBtn');
@@ -354,19 +384,13 @@ async function generateRecipes() {
         return;
     }
 
-    let apiKey = getApiKey();
-    if (!apiKey) {
-        apiKey = prompt(translations.apiKeyPrompt || 'Enter your Mistral API key:');
-        if (!apiKey) return;
-        localStorage.setItem(API_KEY_STORAGE, apiKey.trim());
-        apiKey = apiKey.trim();
-    }
-
     if (container) container.innerHTML = `<div class="loading">${translations.generating || 'Generating recipes...'}</div>`;
     if (generateBtn) generateBtn.disabled = true;
 
     try {
-        const generated = await callMistral(apiKey, userIngredients);
+        const select = document.getElementById('aiProvider');
+        const provider = select && select.value ? select.value : undefined;
+        const generated = await requestGeneratedRecipes(userIngredients, provider);
         const enriched = generated.map(recipe => ({
             ...recipe,
             missing: getMissingIngredients(userIngredients, recipe)
@@ -382,43 +406,22 @@ async function generateRecipes() {
     }
 }
 
-// Call the Mistral chat completions API and parse returned recipes
-async function callMistral(apiKey, userIngredients) {
-    const prompt = `You are a cooking assistant for a dinner planner app. The user has these ingredients: ${userIngredients.join(', ')}.
-
-Suggest 3 dinner recipes the user can cook, prioritizing recipes that use what they have. For each recipe:
-- "name" must have both "pl" (Polish) and "en" (English) translations
-- "ingredients" is a list where each item has "name" (with "pl" and "en"), "amount" (number), "unit" (string), "required" (true for essential, false for optional)
-- every ingredient the user has should NOT be listed as missing, so only include ingredients actually needed for the recipe
-- "prepTime" in minutes (max 60), "servings" (number), "instructions" with "pl" and "en" (2-3 sentences each)
-- each recipe needs a unique "id" in kebab-case
-
-Return ONLY a valid JSON array, no markdown, no code fences, no explanations.`;
-
-    const response = await fetch('https://api.mistral.ai/v1/chat/completions', {
+// Send ingredients (and the chosen provider) to the server proxy; API keys stay on the server
+async function requestGeneratedRecipes(userIngredients, provider) {
+    const response = await fetch('/api/generate-recipes', {
         method: 'POST',
         headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${apiKey}`
+            'Content-Type': 'application/json'
         },
-        body: JSON.stringify({
-            model: 'mistral-small-latest',
-            messages: [{ role: 'user', content: prompt }],
-            temperature: 0.7
-        })
+        body: JSON.stringify({ ingredients: userIngredients, provider })
     });
 
     if (!response.ok) {
-        throw new Error(`Mistral API error: ${response.status}`);
+        throw new Error(`Recipe generation error: ${response.status}`);
     }
 
     const data = await response.json();
-    const content = data.choices[0].message.content.trim().replace(/^```(json)?\s*|\s*```$/g, '');
-    const parsed = JSON.parse(content);
-    if (!Array.isArray(parsed)) {
-        throw new Error('AI response is not a recipe array');
-    }
-    return parsed;
+    return data.recipes;
 }
 
 // ============================================
@@ -493,9 +496,10 @@ function initEventListeners() {
 
 // Initialize the app when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
-    console.log('Dinner Planner initializing...');
-    loadTranslations('en');
+    // Start in the remembered language, else the page language (pl), else English
+    const savedLang = localStorage.getItem(LANGUAGE_KEY) || document.documentElement.lang || 'en';
+    loadTranslations(savedLang === 'pl' ? 'pl' : 'en');
     initEventListeners();
+    loadProviders();
     displaySavedRecipes();
-    console.log('Dinner Planner ready!');
 });

@@ -17,6 +17,9 @@
   "optional": "Optional",
   "enterIngredients": "Enter at least one ingredient first.",
   "generating": "Generating recipes...",
-  "genError": "AI generation failed. Check your API key and try again.",
-  "apiKeyPrompt": "Enter your Mistral API key:"
+  "genError": "AI generation failed. Please try again later.",
+  "aiProvider": "AI provider",
+  "loading": "Loading...",
+  "noResults": "No matching recipes found. Try different ingredients or generate with AI.",
+  "none": "None"
 }

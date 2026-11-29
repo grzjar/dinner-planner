@@ -4,17 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dinner Planner</title>
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div class="container">
-        <h1 id="title">Dinner Planner</h1>
+        <div class="title-wrap">
+            <span class="title-icon" role="img" aria-label="Pan of food">🥘</span>
+            <h1 id="title">Dinner Planner</h1>
+        </div>
         
         <div class="input-section">
             <label for="ingredients" id="ingredientLabel">Enter your ingredients:</label>
             <input type="text" id="ingredients" placeholder="e.g. chicken, rice, tomatoes">
             <button id="suggestBtn">Suggest Meals</button>
             <button id="generateBtn" style="display:none;">Generate More (AI)</button>
+            <select id="aiProvider" style="display:none;" aria-label="AI provider"></select>
         </div>
         
         <div id="suggestions"></div>

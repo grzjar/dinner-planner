@@ -17,6 +17,9 @@
   "optional": "Opcjonalne",
   "enterIngredients": "Najpierw wprowadź co najmniej jeden składnik.",
   "generating": "Generowanie przepisów...",
-  "genError": "Generowanie AI nie powiodło się. Sprawdź klucz API i spróbuj ponownie.",
-  "apiKeyPrompt": "Wprowadź swój klucz API Mistral:"
+  "genError": "Generowanie AI nie powiodło się. Spróbuj ponownie później.",
+  "aiProvider": "Dostawca AI",
+  "loading": "Ładowanie...",
+  "noResults": "Nie znaleziono pasujących przepisów. Wypróbuj inne składniki lub wygeneruj przepisy za pomocą AI.",
+  "none": "Brak"
 }

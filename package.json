@@ -1,0 +1,9 @@
+{
+  "name": "dinner-planner",
+  "version": "1.0.0",
+  "private": true,
+  "description": "App that suggests meals based on given ingredients. Works in polish and english",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

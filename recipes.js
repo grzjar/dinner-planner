@@ -1,5 +1,6 @@
 // Dinner Planner - Recipe Database
-// Phase 2: Core Functionality
+// Built-in recipes used by the local "Suggest Meals" matching; each name,
+// ingredient name and instruction text has Polish ("pl") and English ("en") variants.
 
 const recipes = [
   {
